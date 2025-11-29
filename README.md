@@ -9,7 +9,8 @@ composer require tomfz6/mikrotik-sms-sender
 
 ## Example konfigurace v Nette
 
-```neon
+
+
 extensions:
 sms: Tomfz6\MikrotikSmsSender\DI\SmsExtension
 
@@ -19,9 +20,10 @@ username: LoginName
 password: %env(SMS_PASS)%
 timeout: 10
 
+
 ## Použití v presenteru
 
-```php
+```phpphp
 namespace App\Presenters;
 use Tomfz6\MikrotikSmsSender\Sms\MikrotikSmsSender;
 
