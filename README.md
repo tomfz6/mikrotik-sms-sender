@@ -9,8 +9,7 @@ composer require tomfz6/mikrotik-sms-sender
 
 ## Example konfigurace v Nette
 
-
-
+```neon
 extensions:
 sms: Tomfz6\MikrotikSmsSender\DI\SmsExtension
 
@@ -19,7 +18,9 @@ host: 11.11.11.11.
 username: LoginName
 password: %env(SMS_PASS)%
 timeout: 10
-
+# privateKey: %env(SMS_PRIVATE_KEY)%  # alternativně k heslu
+# privateKeyPassphrase: %env(SMS_PRIVATE_KEY_PASSPHRASE)%
+```
 
 ## Použití v presenteru
 
@@ -39,3 +40,4 @@ private readonly MikrotikSmsSender $sms,
         $this->sendText('OK');
     }
 }
+```
