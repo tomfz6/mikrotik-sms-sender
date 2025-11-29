@@ -24,7 +24,7 @@ timeout: 10
 
 ## Použití v presenteru
 
-```phpphp
+```php<?php
 namespace App\Presenters;
 use Tomfz6\MikrotikSmsSender\Sms\MikrotikSmsSender;
 
