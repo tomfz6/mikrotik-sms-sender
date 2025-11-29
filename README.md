@@ -1,2 +1,39 @@
-# mikrotik-sms-sender
-mikrotik-sms-sender
+# Mikrotik SMS Sender (for Nette)
+
+Lehký odesílač SMS přes **Mikrotik RouterOS** (SSH) s přihlášením **heslem** nebo **privátním klíčem**.  
+Vendor: `tomfz6/mikrotik-sms-sender`
+
+## Instalace
+
+composer require tomfz6/mikrotik-sms-sender
+
+## Example konfigurace v Nette
+
+```neon
+extensions:
+sms: Tomfz6\MikrotikSmsSender\DI\SmsExtension
+
+sms:
+host: 11.11.11.11.
+username: LoginName
+password: %env(SMS_PASS)%
+timeout: 10
+
+## Použití v presenteru
+
+```php
+namespace App\Presenters;
+use Tomfz6\MikrotikSmsSender\Sms\MikrotikSmsSender;
+
+final class SmsPresenter extends Nette\Application\UI\Presenter
+{
+public function __construct(
+private readonly MikrotikSmsSender $sms,
+) { parent::__construct(); }
+
+    public function actionSend(): void
+    {
+        $this->sms->send('+420123456', 'Test', MikrotikSmsSender::Gateway1, 'lte');
+        $this->sendText('OK');
+    }
+}

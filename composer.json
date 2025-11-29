@@ -1,0 +1,23 @@
+{
+    "name": "tomfz6/mikrotik-sms-sender",
+    "description": "Simple Mikrotik RouterOS SMS sender for Nette (SSH login via password OR private key).",
+    "autoload": {
+        "psr-4": {
+            "Tomfz6\\MikrotikSmsSender\\": "src/"
+        }
+    },
+    "authors": [
+        {
+            "name": "tomfz6",
+            "email": "tomas_horak@volny.cz"
+        }
+    ],
+    "require": {
+        "php": "^8.1",
+        "phpseclib/phpseclib": "^3.0",
+        "nette/di": "^3.1",
+        "tracy/tracy": "^2.10"
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
