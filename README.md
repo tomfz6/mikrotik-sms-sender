@@ -41,3 +41,17 @@ private readonly MikrotikSmsSender $sms,
     }
 }
 ```
+
+## Vývoj
+
+### Spuštění testů
+
+```bash
+composer install
+vendor/bin/phpunit
+```
+
+Testy jsou napsány pomocí PHPUnit 10 a pokrývají:
+- Validaci konstruktoru `MikrotikSmsSender` (password XOR privateKeyPath)
+- Konfiguraci a registraci služby v Nette DI
+- Mapování gateway na porty
