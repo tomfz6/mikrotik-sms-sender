@@ -9,7 +9,24 @@ Telefonní číslo i text SMS se před vložením do příkazu RouterOS escapuj�
 (`\ " $ ?`, konce řádků a tabulátory; ostatní řídicí znaky se odstraní). RouterOS uvnitř uvozovek vyhodnocuje
 `$proměnné` a `$[příkazy]`, verze 1.0.0 proto mohla textem SMS spustit příkaz na routeru. Používejte ≥ 1.0.1.
 
-Test: `php tests/quote-test.php`
+Test: `php tests/quote-test.php` a `php tests/sender-test.php`
+
+## Libovolný port a výjimky (od 1.1.0)
+
+`sendToPort()` pošle SMS přes libovolný SSH port hostu, takže lze použít víc než dva MikroTiky:
+
+```php
+$sender->sendToPort(35824, '+420777123456', 'Text', 'lte');
+```
+
+`send()` i `sendToPort()` vyhazují výjimky, podle kterých lze bezpečně rozhodnout o dalším postupu
+(všechny dědí z `RuntimeException`, stávající `catch` funguje dál):
+
+| Výjimka | Význam |
+|---------|--------|
+| `Exception\ConnectionException` | spojení nebo přihlášení selhalo, SMS určitě neodešla, lze zkusit jinou bránu |
+| `Exception\CommandException` | RouterOS vrátil chybu, SMS neodešla |
+| `Exception\DeliveryUnknownException` | spojení spadlo nebo vypršel čas po spuštění příkazu, SMS mohla odejít (pozor na duplicitu) |
 
 ## Instalace
 

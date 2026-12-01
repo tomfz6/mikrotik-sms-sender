@@ -5,6 +5,9 @@ namespace Tomfz6\MikrotikSmsSender\Sms;
 
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SSH2;
+use Tomfz6\MikrotikSmsSender\Exception\CommandException;
+use Tomfz6\MikrotikSmsSender\Exception\ConnectionException;
+use Tomfz6\MikrotikSmsSender\Exception\DeliveryUnknownException;
 
 final class MikrotikSmsSender
 {
@@ -23,6 +26,13 @@ final class MikrotikSmsSender
         }
     }
 
+    /**
+     * Odeslání přes jednu ze dvou výchozích bran (porty 35822/35823). Pro libovolný port viz sendToPort().
+     *
+     * @throws ConnectionException       spojení nebo přihlášení selhalo, SMS určitě neodešla
+     * @throws CommandException          RouterOS vrátil chybu, SMS neodešla
+     * @throws DeliveryUnknownException  spojení spadlo nebo vypršel čas po spuštění příkazu, SMS mohla odejít
+     */
     public function send(string $phoneE164, string $message, int $gateway = self::Gateway1, string $lteIf = 'lte'): void
     {
         $port = match ($gateway) {
@@ -31,14 +41,25 @@ final class MikrotikSmsSender
             default => throw new \InvalidArgumentException('Unknown gateway.'),
         };
 
-        $ssh = new SSH2($this->host, $port, timeout: $this->timeout);
+        $this->sendToPort($port, $phoneE164, $message, $lteIf);
+    }
 
-        $loggedIn = $this->password !== null
-            ? $ssh->login($this->username, $this->password)
-            : $ssh->login($this->username, PublicKeyLoader::loadPrivateKey(\file_get_contents($this->privateKeyPath)));
+    /**
+     * Odeslání přes RouterOS na libovolném SSH portu hostu (každý MikroTik za NATem má vlastní port).
+     *
+     * @throws ConnectionException       spojení nebo přihlášení selhalo, SMS určitě neodešla
+     * @throws CommandException          RouterOS vrátil chybu, SMS neodešla
+     * @throws DeliveryUnknownException  spojení spadlo nebo vypršel čas po spuštění příkazu, SMS mohla odejít
+     */
+    public function sendToPort(int $port, string $phoneE164, string $message, string $lteIf = 'lte'): void
+    {
+        if ($port < 1 || $port > 65535) {
+            throw new \InvalidArgumentException("Invalid port {$port}.");
+        }
 
-        if (!$loggedIn) {
-            throw new \RuntimeException('SSH login failed.');
+        // název rozhraní jde do příkazu bez uvozovek, proto jen bezpečné znaky
+        if (!\preg_match('/^[\w.-]+$/D', $lteIf)) {
+            throw new \InvalidArgumentException('Invalid LTE interface name.');
         }
 
         $cmd = sprintf(
@@ -48,13 +69,34 @@ final class MikrotikSmsSender
             self::quote($message),
         );
 
-        $output = $ssh->exec($cmd);
-        $error  = method_exists($ssh, 'getStdError') ? $ssh->getStdError() : '';
-
-        if ($error !== null && $error !== '') {
-            throw new \RuntimeException("RouterOS error: {$error}");
+        try {
+            $ssh = new SSH2($this->host, $port, $this->timeout);
+            $loggedIn = $this->password !== null
+                ? $ssh->login($this->username, $this->password)
+                : $ssh->login($this->username, PublicKeyLoader::loadPrivateKey((string) \file_get_contents((string) $this->privateKeyPath)));
+        } catch (\Throwable $e) {
+            throw new ConnectionException("Cannot connect to {$this->host}:{$port}: {$e->getMessage()}", previous: $e);
         }
-        // volitelně: log $output
+
+        if (!$loggedIn) {
+            throw new ConnectionException('SSH login failed.');
+        }
+
+        try {
+            $ssh->setTimeout($this->timeout);
+            $ssh->exec($cmd);
+        } catch (\Throwable $e) {
+            throw new DeliveryUnknownException("Connection failed after the command was sent, SMS may have been sent: {$e->getMessage()}", previous: $e);
+        }
+
+        if ($ssh->isTimeout()) {
+            throw new DeliveryUnknownException("RouterOS did not finish within {$this->timeout} s, SMS may have been sent.");
+        }
+
+        $error = $ssh->getStdError();
+        if ($error !== '') {
+            throw new CommandException("RouterOS error: {$error}");
+        }
     }
 
     /**
