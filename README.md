@@ -3,6 +3,14 @@
 Lehký odesílač SMS přes **Mikrotik RouterOS** (SSH) s přihlášením **heslem** nebo **privátním klíčem**.  
 Vendor: `tomfz6/mikrotik-sms-sender`
 
+## Bezpečnost
+
+Telefonní číslo i text SMS se před vložením do příkazu RouterOS escapují metodou `MikrotikSmsSender::quote()`
+(`\ " $ ?`, konce řádků a tabulátory; ostatní řídicí znaky se odstraní). RouterOS uvnitř uvozovek vyhodnocuje
+`$proměnné` a `$[příkazy]`, verze 1.0.0 proto mohla textem SMS spustit příkaz na routeru. Používejte ≥ 1.0.1.
+
+Test: `php tests/quote-test.php`
+
 ## Instalace
 
 composer require tomfz6/mikrotik-sms-sender

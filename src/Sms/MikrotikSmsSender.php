@@ -41,14 +41,11 @@ final class MikrotikSmsSender
             throw new \RuntimeException('SSH login failed.');
         }
 
-        // Bezpečné uvozovky pro RouterOS CLI
-        $q = static fn (string $s): string => '"' . \addcslashes($s, "\\\"") . '"';
-
         $cmd = sprintf(
             '/tool sms send %s phone-number=%s message=%s',
             $lteIf,
-            $q($phoneE164),
-            $q($message),
+            self::quote($phoneE164),
+            self::quote($message),
         );
 
         $output = $ssh->exec($cmd);
@@ -58,5 +55,26 @@ final class MikrotikSmsSender
             throw new \RuntimeException("RouterOS error: {$error}");
         }
         // volitelně: log $output
+    }
+
+    /**
+     * Řetězec v uvozovkách pro RouterOS CLI.
+     *
+     * RouterOS uvnitř "…" vyhodnocuje $proměnné a $[příkazy], proto se escapuje i $ (jinak by text SMS
+     * mohl spustit příkaz na routeru), dále \ " ? a konce řádků/tabulátory. Ostatní řídicí znaky se odstraní.
+     */
+    public static function quote(string $value): string
+    {
+        $value = \preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', $value) ?? '';
+
+        return '"' . \strtr($value, [
+            '\\' => '\\\\',
+            '"' => '\\"',
+            '$' => '\\$',
+            '?' => '\\?',
+            "\n" => '\\n',
+            "\r" => '\\r',
+            "\t" => '\\t',
+        ]) . '"';
     }
 }
