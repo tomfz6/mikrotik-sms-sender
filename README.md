@@ -9,7 +9,7 @@ Telefonní číslo i text SMS se před vložením do příkazu RouterOS escapuj�
 (`\ " $ ?`, konce řádků a tabulátory; ostatní řídicí znaky se odstraní). RouterOS uvnitř uvozovek vyhodnocuje
 `$proměnné` a `$[příkazy]`, verze 1.0.0 proto mohla textem SMS spustit příkaz na routeru. Používejte ≥ 1.0.1.
 
-Test: `php tests/quote-test.php` a `php tests/sender-test.php`
+Test: `php tests/quote-test.php`, `php tests/sender-test.php` a `php tests/inbox-test.php`
 
 ## Libovolný port a výjimky (od 1.1.0)
 
@@ -27,6 +27,26 @@ $sender->sendToPort(35824, '+420777123456', 'Text', 'lte');
 | `Exception\ConnectionException` | spojení nebo přihlášení selhalo, SMS určitě neodešla, lze zkusit jinou bránu |
 | `Exception\CommandException` | RouterOS vrátil chybu, SMS neodešla |
 | `Exception\DeliveryUnknownException` | spojení spadlo nebo vypršel čas po spuštění příkazu, SMS mohla odejít (pozor na duplicitu) |
+
+## Příjem SMS (od 1.2.0)
+
+`readInbox()` přečte inbox routeru, `removeFromInbox()` smaže přečtené SMS. Nejdřív SMS uložte, pak smažte:
+
+```php
+$inbox = $sender->readInbox(35822);
+foreach ($inbox->messages as $sms) {
+    // $sms->phone, $sms->message, $sms->receivedAt(), $sms->hash('mikrotik1') pro kontrolu duplicit
+}
+if ($inbox->messages !== []) {
+    $sender->removeFromInbox(35822, array_map(fn($sms) => $sms->id, $inbox->messages));
+}
+```
+
+Na routeru musí být zapnutý příjem (`/tool sms set receive-enabled=yes port=lte`) a uživatel potřebuje
+policy `read` a pro mazání `write`. `$inbox->receiveEnabled` hlásí stav příjmu (null = neznámý).
+Obě metody vyhazují `ConnectionException` (spojení) nebo `CommandException` (chyba RouterOS, neúplný výpis).
+
+Test: `php tests/inbox-test.php`
 
 ## Instalace
 

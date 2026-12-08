@@ -2,6 +2,22 @@
 
 Formát vychází z [Keep a Changelog](https://keepachangelog.com/cs/1.1.0/), verze podle [SemVer](https://semver.org/lang/cs/).
 
+## [1.2.0] - 2026-12-08
+
+### Added
+- Příjem SMS: `MikrotikSmsSender::readInbox()` přečte inbox routeru (`/tool sms inbox`) a vrátí `Inbox`
+  se stavem příjmu a seznamem `InboxMessage` (id, číslo, čas, text, `receivedAt()`, `hash()`).
+  Nic nemaže.
+- `MikrotikSmsSender::removeFromInbox()` smaže z inboxu SMS podle interních id RouterOS. Mažte jen to,
+  co aplikace už uložila.
+- `InboxOutput`: skript pro RouterOS a čtení jeho výstupu bez SSH (pro testy a vlastní spojení).
+- Test `tests/inbox-test.php`.
+
+### Security
+- Text SMS RouterOS vypisuje bez escapování. Značky konce zprávy a výpisu proto obsahují náhodný nonce
+  pro každé čtení, takže cizí SMS nemůže rozbít výpis ani podvrhnout záznam. Do příkazu `remove` jdou
+  jen interní id RouterOS ověřená regulárním výrazem.
+
 ## [1.1.0] - 2026-12-01
 
 ### Added
